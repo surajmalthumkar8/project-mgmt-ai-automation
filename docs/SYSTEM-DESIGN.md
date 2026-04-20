@@ -9,6 +9,18 @@ Most RAG implementations pick one retrieval strategy: either flat semantic searc
 
 The answer is to run both, hitting the fast layer first and escalating to the graph only when reasoning demands it.
 
+```mermaid
+flowchart LR
+    Q[Query]
+    Q --> L1[Layer 1<br/>semantic RAG<br/>ChromaDB + SQLite]
+    L1 -->|fast path<br/>~2-5 ms| A1[Answer]
+    L1 -.needs multi-hop<br/>or synthesis.-> L2[Layer 2<br/>knowledge graph RAG<br/>LightRAG]
+    L2 --> A2[Deep answer]
+
+    style L1 fill:#1f6feb22,stroke:#58a6ff,color:#e1e4e8
+    style L2 fill:#23863622,stroke:#3fb950,color:#e1e4e8
+```
+
 ## Layer 1: Semantic RAG
 
 **Tool:** ChromaDB + SQLite + `sentence-transformers`
@@ -17,13 +29,13 @@ The answer is to run both, hitting the fast layer first and escalating to the gr
 
 ### Key features
 
-1. **Four collections** (`knowledge`, `interactions`, `agent_outputs`, `chat_history`) — queryable individually or together
-2. **Markdown-first chunking** — splits by `##` headings, preserves heading as metadata, deduplicates across files via stable IDs
-3. **Graduated recency weighting** — results within 3 days get a 0.80× distance boost, 2+ months old get a 1.20× penalty
-4. **Query expansion** — optional synonym-based query variants merged for better recall (e.g., "writer stuck" also searches "author blocked", "expert delayed")
-5. **Session persistence** — `save_session_context` and `get_session_context` enable cross-session handoff
-6. **Thread-safe search cache** — 5-minute TTL, invalidated on new ingestion
-7. **Upsert-based agent output dedup** — same agent + same expert + same query → update, not duplicate
+1. **Four collections** (`knowledge`, `interactions`, `agent_outputs`, `chat_history`), queryable individually or together
+2. **Markdown-first chunking**, splits by `##` headings, preserves heading as metadata, deduplicates across files via stable IDs
+3. **Graduated recency weighting**, results within 3 days get a 0.80× distance boost, 2+ months old get a 1.20× penalty
+4. **Query expansion**, optional synonym-based query variants merged for better recall (e.g., "writer stuck" also searches "author blocked", "expert delayed")
+5. **Session persistence**, `save_session_context` and `get_session_context` enable cross-session handoff
+6. **Thread-safe search cache**, 5-minute TTL, invalidated on new ingestion
+7. **Upsert-based agent output dedup**, same agent + same expert + same query → update, not duplicate
 
 ## Layer 2: Knowledge Graph RAG
 
@@ -33,10 +45,10 @@ The answer is to run both, hitting the fast layer first and escalating to the gr
 
 ### Key features
 
-1. **6 query modes** — `local` (entity-focused), `global` (relationship-focused), `hybrid`, `naive`, `mix` (default), `bypass`
-2. **Split LLM / embedding backends** — cheap embeddings (local), flexible LLMs (plug in whichever works)
-3. **Multimodal support** — optional RAG-Anything dep adds PDF/PPTX/DOCX
-4. **Entity reification** — "Expert X worked on Task Y" becomes a graph edge, queryable separately from the raw text
+1. **6 query modes**, `local` (entity-focused), `global` (relationship-focused), `hybrid`, `naive`, `mix` (default), `bypass`
+2. **Split LLM / embedding backends**, cheap embeddings (local), flexible LLMs (plug in whichever works)
+3. **Multimodal support**, optional RAG-Anything dep adds PDF/PPTX/DOCX
+4. **Entity reification**, "Expert X worked on Task Y" becomes a graph edge, queryable separately from the raw text
 
 ## When to use which
 
@@ -53,12 +65,12 @@ The answer is to run both, hitting the fast layer first and escalating to the gr
 
 **We intentionally accept:**
 
-- Two data stores instead of one (slightly more complex ops) — for robustness (SQLite ACID guarantees) + similarity search (ChromaDB)
-- An LLM in the loop for deep queries — for reasoning depth the vectors alone can't give you
-- Pluggable backends — for flexibility around cost / privacy / local inference
+- Two data stores instead of one (slightly more complex ops): for robustness (SQLite ACID guarantees) + similarity search (ChromaDB)
+- An LLM in the loop for deep queries: for reasoning depth the vectors alone can't give you
+- Pluggable backends: for flexibility around cost / privacy / local inference
 
 **We intentionally reject:**
 
 - Fancy reranking on Layer 1 (would slow down the fast path)
 - Loading every document into the graph (expensive; use Layer 1 for breadth, Layer 2 for depth on the important docs)
-- A single "smart" layer that does both — in practice this means one thing does both poorly
+- A single "smart" layer that does both: in practice this means one thing does both poorly

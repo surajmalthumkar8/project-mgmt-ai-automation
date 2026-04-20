@@ -5,10 +5,10 @@ Knowledge graph-based retrieval with multimodal document support. Built on [Ligh
 ## What it does
 
 - **Entity and relationship extraction** from documents using an LLM
-- **Multi-hop graph queries** — "Which people worked on tasks blocked by tooling issues escalated to leadership?"
-- **6 query modes** — pick the retrieval strategy per question
-- **Multimodal ingestion** (optional) — PDF, PPTX, DOCX via RAG-Anything
-- **Pluggable LLM backends** — GitHub Models (free), Groq, Gemini, OpenAI, Ollama
+- **Multi-hop graph queries**: "Which people worked on tasks blocked by tooling issues escalated to leadership?"
+- **6 query modes**: pick the retrieval strategy per question
+- **Multimodal ingestion** (optional): PDF, PPTX, DOCX via RAG-Anything
+- **Pluggable LLM backends**: GitHub Models (free), Groq, Gemini, OpenAI, Ollama
 
 ## Tool surface
 
@@ -107,15 +107,15 @@ knowledge-graph-rag-server/
 
 ## Dependencies
 
-- `lightrag-hku>=1.2.0` — knowledge graph RAG
-- `mcp[cli]>=1.0.0` — Model Context Protocol framework
-- `raganything>=1.0.0` (optional) — multimodal document support
+- `lightrag-hku>=1.2.0`: knowledge graph RAG
+- `mcp[cli]>=1.0.0`: Model Context Protocol framework
+- `raganything>=1.0.0` (optional): multimodal document support
 
 ## Key design choices
 
-- **Split LLM / embedding backends** — LLM is expensive, embeddings are cheap and local
+- **Split LLM / embedding backends**: LLM is expensive, embeddings are cheap and local
 - **Pluggable LLM** via env var, no code change required
-- **Six query modes** — different retrieval strategies for different question types
-- **Graceful degradation** — if multimodal isn't installed, text-only ingestion still works
+- **Six query modes**: different retrieval strategies for different question types
+- **Graceful degradation**: if multimodal isn't installed, text-only ingestion still works
 
 See [../docs/SYSTEM-DESIGN.md](../docs/SYSTEM-DESIGN.md) and [../docs/MCP-SERVER-PATTERNS.md](../docs/MCP-SERVER-PATTERNS.md) for deeper discussion.

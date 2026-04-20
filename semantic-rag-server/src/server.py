@@ -154,8 +154,8 @@ def semantic_search(query: str, top_k: int = 5,
                     expand: bool = False) -> str:
     """Search the RAG index semantically.
 
-    Searches across all indexed content — memory files, docs, interactions,
-    agent outputs, and chat history — using semantic similarity.
+    Searches across all indexed content, memory files, docs, interactions,
+    agent outputs, and chat history, using semantic similarity.
 
     Args:
         query: Natural language search query

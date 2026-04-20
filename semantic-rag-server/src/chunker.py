@@ -160,7 +160,7 @@ class InteractionChunker:
         date = ""
         topic = ""
 
-        # Common patterns: "Expert Name — Topic" or "**Expert Name**"
+        # Common patterns: "Expert Name, Topic" or "**Expert Name**"
         name_match = re.search(r'\*\*([^*]+)\*\*', content)
         if name_match:
             expert_name = name_match.group(1).strip()

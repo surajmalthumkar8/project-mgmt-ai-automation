@@ -5,9 +5,9 @@ Fast semantic search over markdown, text, and JSONL documents, with session cont
 ## What it does
 
 - **Semantic search** across four collections (`knowledge`, `interactions`, `agent_outputs`, `chat_history`) with recency weighting and optional query expansion
-- **Session context handoff** — save and restore per-session summary, open items, and pending actions
-- **Agent output persistence** — upsert-based storage keyed on `(agent_name, expert_name, query)` so idempotent re-runs don't bloat the index
-- **Incremental indexing** — SHA256 hash-based change detection so only modified files get re-indexed
+- **Session context handoff**: save and restore per-session summary, open items, and pending actions
+- **Agent output persistence**: upsert-based storage keyed on `(agent_name, expert_name, query)` so idempotent re-runs don't bloat the index
+- **Incremental indexing**: SHA256 hash-based change detection so only modified files get re-indexed
 - **Four collections by content type** for targeted retrieval
 
 ## Tool surface
@@ -39,8 +39,8 @@ python run.py                     # starts MCP server over stdio
 
 Two env vars, both optional:
 
-- `RAG_DATA_DIR` — root dir containing indexable content. Defaults to the project root.
-- `CHROMA_PERSIST_DIR` — where ChromaDB writes vectors. Defaults to `./chroma_data`.
+- `RAG_DATA_DIR`: root dir containing indexable content. Defaults to the project root.
+- `CHROMA_PERSIST_DIR`: where ChromaDB writes vectors. Defaults to `./chroma_data`.
 
 ## MCP client config
 
@@ -79,10 +79,10 @@ semantic-rag-server/
 
 ## Dependencies
 
-- `mcp>=1.0.0` — Model Context Protocol framework
-- `chromadb>=0.4.0` — vector store
-- `sentence-transformers>=2.2.0` — embeddings (local, 384-dim `all-MiniLM-L6-v2`)
-- `pydantic>=2.0.0` — validation
+- `mcp>=1.0.0`: Model Context Protocol framework
+- `chromadb>=0.4.0`: vector store
+- `sentence-transformers>=2.2.0`: embeddings (local, 384-dim `all-MiniLM-L6-v2`)
+- `pydantic>=2.0.0`: validation
 
 ## Key design choices
 

@@ -86,7 +86,7 @@ See `.mcp.json.example` at the repo root for a complete config. The relevant pat
 
 ## Why integrate both custom and third-party
 
-Third-party MCPs give you immediate access to tools the team already uses. Custom servers give you the pieces no off-the-shelf server provides — in this case:
+Third-party MCPs give you immediate access to tools the team already uses. Custom servers give you the pieces no off-the-shelf server provides, in this case:
 
 - Session persistence (no third-party does this well)
 - Agent output dedup and recall (ops-specific pattern)

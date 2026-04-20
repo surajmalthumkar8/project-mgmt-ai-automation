@@ -43,8 +43,8 @@ async def semantic_search(
 ) -> str:
     """Search the RAG index semantically.
 
-    Searches across all indexed content — memory files, docs, interactions,
-    agent outputs, and chat history — using semantic similarity.
+    Searches across all indexed content, memory files, docs, interactions,
+    agent outputs, and chat history, using semantic similarity.
 
     Args:
         query: Natural language search query
@@ -67,7 +67,7 @@ Use ChromaDB for vectors, SQLite for metadata. Trying to do both in one store al
 
 ### ACID matters for state
 
-Session handoff, file change detection, open items — these need transactions. SQLite with WAL mode gives you that without running a server.
+Session handoff, file change detection, open items, these need transactions. SQLite with WAL mode gives you that without running a server.
 
 ### Lazy init
 

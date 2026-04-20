@@ -1,123 +1,201 @@
 # Architecture
 
-## System overview
+## The problem
 
-The project solves a single problem: **give an AI operator complete, validated context across every tool a distributed team uses, with memory that persists across sessions.**
+Running ops for a distributed team means you spend your day answering questions. Where is this task? Why did we decide that? What's the latest on this writer? What happened to that PR?
 
-It does that with three layers:
+The information you need is always split across four or five places: a task tracker, a chat tool, source control, shared docs, maybe email. Finding it is slow. Holding it in your head across weeks is impossible. And asking an AI to help is only useful if the AI can reach those systems and remember what it found last time.
 
-1. **Data layer** — eight MCP servers (2 custom, 6 third-party) exposing structured tools over task trackers, chat, source control, docs, email, and a custom knowledge base.
-2. **Orchestration layer** — a mandatory 4-agent pipeline that parallelizes data collection, cross-validates, and synthesizes.
-3. **Persistence layer** — semantic RAG + knowledge graph RAG remember every finding so the next session starts with full context.
+This system was my answer to that.
 
+## The three layers
+
+```mermaid
+flowchart TB
+    Client[MCP-compatible AI client]
+
+    subgraph Orchestration [" Orchestration "]
+        direction LR
+        P0[Step 0: RAG hypothesis]
+        P1[Steps 1-4: parallel agents]
+        P2[Step 5: cross-validate]
+        P3[Step 6: draft]
+        P4[Step 7: humanize]
+        P0 --> P1 --> P2 --> P3 --> P4
+    end
+
+    subgraph Data [" Data "]
+        direction LR
+        Custom[2 custom MCPs<br/>semantic + KG RAG]
+        Third[6 third-party MCPs<br/>Airtable, Slack, GH,<br/>Sheets, Drive, Gmail]
+    end
+
+    subgraph Persistence [" Persistence "]
+        direction LR
+        Chroma[(ChromaDB<br/>vectors)]
+        SQL[(SQLite<br/>sessions + hashes)]
+        KG[(Knowledge graph)]
+    end
+
+    Client --> Orchestration
+    Orchestration <--> Data
+    Orchestration -.writes findings.-> Persistence
+    Persistence -.reads prior context.-> Orchestration
+
+    style Orchestration fill:#1f6feb22,stroke:#58a6ff,color:#e1e4e8
+    style Data fill:#23863622,stroke:#3fb950,color:#e1e4e8
+    style Persistence fill:#8b949e22,stroke:#8b949e,color:#e1e4e8
 ```
-┌───────────────────────────────────────────────────────────────────────────┐
-│                          MCP-COMPATIBLE AI CLIENT                         │
-│              (Claude Desktop, Claude Code, or any MCP host)              │
-└────────────────────────────────────┬──────────────────────────────────────┘
-                                     │
-                ┌────────────────────┼────────────────────┐
-                │                    │                    │
-                ▼                    ▼                    ▼
-      ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
-      │  Semantic RAG   │  │ Knowledge Graph │  │ 6 x third-party │
-      │  (custom)       │  │    RAG (custom) │  │   MCP servers   │
-      │                 │  │                 │  │                 │
-      │  7 tools        │  │  8 tools        │  │  Airtable,Slack │
-      │  ChromaDB+SQLite│  │  LightRAG       │  │  GH, GSheets,   │
-      │                 │  │                 │  │  GDrive, Gmail  │
-      └────────┬────────┘  └────────┬────────┘  └────────┬────────┘
-               │                    │                    │
-               └────────────────────┼────────────────────┘
-                                    │
-                                    ▼
-                  ┌─────────────────────────────────┐
-                  │  4-Agent Pipeline (enforced)    │
-                  │                                 │
-                  │  0. RAG hypothesis              │
-                  │  1. Knowledge agent (memory)    │
-                  │  2. Slack agent (live comms)    │
-                  │  3. Airtable agent (records)    │
-                  │  4. Diagnostic agent (GitHub)   │
-                  │  5. Cross-validate              │
-                  │  6. Draft in operator voice     │
-                  │  7. Humanize (strip AI tells)   │
-                  └────────────────┬────────────────┘
-                                   │
-                                   ▼
-                   ┌──────────────────────────────┐
-                   │  Persist back to RAG layers  │
-                   │  (available to next session) │
-                   └──────────────────────────────┘
-```
+
+**Data layer.** Eight MCP servers. Two I built (semantic RAG and knowledge-graph RAG). Six are third-party integrations that expose the tools the team already uses: Airtable, Slack, GitHub, Google Sheets, Google Drive, Gmail.
+
+**Orchestration layer.** A pipeline that runs for every operator question. Semantic RAG first to form a hypothesis. Four live agents in parallel to collect current state. Cross-validation to surface conflicts. Draft, then humanize.
+
+**Persistence layer.** Every agent finding gets written back to the RAG stores. The next session starts with full context on what was learned last time.
 
 ## Why two RAG layers
 
-The two servers are complementary, not redundant.
+```mermaid
+flowchart LR
+    Q[Operator question]
+    Q --> L1[Layer 1<br/>semantic-rag]
+    L1 -->|fast answer| R1[Done]
+    L1 -->|needs reasoning| L2[Layer 2<br/>knowledge-graph-rag]
+    L2 --> R2[Deep answer]
 
-| Capability | Semantic RAG | Knowledge Graph RAG |
+    style L1 fill:#1f6feb22,stroke:#58a6ff,color:#e1e4e8
+    style L2 fill:#23863622,stroke:#3fb950,color:#e1e4e8
+```
+
+A single retrieval strategy doesn't cover the full range of what you ask in ops work. Flat semantic search is fast but shallow. Knowledge graphs are powerful but slow and expensive.
+
+Running both, with the fast layer first and the graph as an escalation path, gets you the best of each.
+
+| | semantic-rag | knowledge-graph-rag |
 |---|---|---|
-| **Speed** | ~2-3ms per query | Slower (LLM in the loop) |
-| **Best for** | Quick lookups, session history, agent output recall | Multi-hop reasoning, cross-document synthesis |
-| **Storage** | ChromaDB (vectors) + SQLite (sessions) | Graph of entities and relationships |
-| **Queries** | "What did we decide about X?" "Show me last session's agent findings." | "Which people worked on tasks that were blocked by tooling issues?" |
-| **Inputs** | Markdown, text, JSONL | Anything the LLM can extract entities from; optional PDF/PPTX/DOCX via RAG-Anything |
-| **Modes** | Single-query semantic search | 6 query modes: `local`, `global`, `hybrid`, `naive`, `mix` (default), `bypass` |
+| Latency | 2-3 ms per query | seconds (LLM in the loop) |
+| Best at | Prior decisions, session recall, agent output lookups | Multi-hop reasoning, cross-document synthesis, entity queries |
+| Storage | ChromaDB vectors, SQLite metadata | Graph of entities and relationships |
+| Example | "What did we decide about X last week?" | "Which writers worked on tasks blocked by the same tooling issue?" |
+| Inputs | Markdown, text, JSONL | Anything; optional PDF/PPTX/DOCX via RAG-Anything |
+| Query modes | Single semantic search | 6 modes: local, global, hybrid, naive, mix, bypass |
 
-**Rule of thumb:**
-- Always hit the semantic RAG first (cheap, fast).
-- Escalate to the knowledge graph for deep reasoning queries or when multi-document synthesis is needed.
-
-See [docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md) for detailed trade-offs.
+Full trade-offs in [docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md).
 
 ## Storage model
 
-The semantic RAG server uses a **dual-database pattern**:
+```mermaid
+flowchart LR
+    subgraph ChromaDB [" ChromaDB (vectors) "]
+        direction TB
+        C1[knowledge]
+        C2[interactions]
+        C3[agent_outputs]
+        C4[chat_history]
+    end
 
-- **ChromaDB** holds the vectors. Four collections: `knowledge`, `interactions`, `agent_outputs`, `chat_history`.
-- **SQLite** holds state that needs ACID guarantees: file hashes (for change detection), sessions, open items, pending actions.
+    subgraph SQLite [" SQLite (state) "]
+        direction TB
+        S1[sessions]
+        S2[file_checksums]
+    end
 
-Why both: ChromaDB alone doesn't give you reliable "has this file changed since last index" detection, and SQLite alone gives you no vector search. The SQLite access goes through a thread-safe context manager with WAL mode for concurrent reads.
+    Ingest[ingest_document] --> ChromaDB
+    Ingest -.SHA256.-> S2
+    Search[semantic_search] --> ChromaDB
+    Session[save/get session context] --> S1
 
-Every ingest also computes SHA256 of the source file *before* adding to ChromaDB. The hash is only written to SQLite after a successful add, so partial failures can be detected and retried on the next `refresh_index`.
+    style ChromaDB fill:#1f6feb22,stroke:#58a6ff,color:#e1e4e8
+    style SQLite fill:#8b949e22,stroke:#8b949e,color:#e1e4e8
+```
+
+Semantic RAG uses two stores because neither one alone is enough:
+
+- **ChromaDB** holds vectors across four collections (`knowledge`, `interactions`, `agent_outputs`, `chat_history`). Filterable by collection for targeted queries.
+- **SQLite** holds state that needs transactions: session handoff, file hashes for change detection, open items, pending actions. WAL mode, context-manager access for safe concurrent reads.
+
+Every ingest computes SHA256 of the source file before adding to ChromaDB. The hash only gets written to SQLite after a successful add, so partial failures are self-healing on the next `refresh_index`.
 
 ## The 4-agent pipeline
 
-The pipeline is enforced at the prompt level in the AI client. See [docs/AGENT-PIPELINE.md](docs/AGENT-PIPELINE.md) for the full decision tree, but the rules are:
+```mermaid
+sequenceDiagram
+    autonumber
+    participant User
+    participant Client as AI client
+    participant RAG as semantic-rag
+    participant Know as Knowledge
+    participant Slack
+    participant Records
+    participant Diag as Diagnostic
+    participant CV as Cross-validate
 
-1. **Step 0 (RAG search) is mandatory** before anything else — even for questions that seem simple. This catches prior context and prevents re-deriving what we already know.
-2. **Steps 1-4 run in parallel**, not sequentially. The AI client issues all tool calls in one response turn.
-3. **Step 5 (cross-validation)** is where conflicts surface (e.g., Airtable says "in progress" but GitHub says "merged").
-4. **Step 6 (draft)** uses the operator's voice, not the AI's default.
-5. **Step 7 (humanize)** strips AI patterns (em dashes, synonym cycling, filler phrases, rule-of-three, etc.) via a dedicated skill.
+    User->>Client: question
+    Client->>RAG: Step 0: semantic_search (form hypothesis)
+    RAG-->>Client: prior context + decisions
+
+    par Parallel data collection
+        Client->>Know: search memory files
+        Client->>Slack: search channels, DMs
+        Client->>Records: pull live tracker state
+        Client->>Diag: pull PR / CI state
+    end
+
+    Know-->>Client: documented patterns
+    Slack-->>Client: recent announcements
+    Records-->>Client: current record state
+    Diag-->>Client: source control state
+
+    Client->>CV: Step 5: look for conflicts
+    CV-->>Client: flagged mismatches
+
+    Client->>Client: Step 6: draft in operator voice
+    Client->>Client: Step 7: humanize (strip AI tells)
+    Client-->>User: response
+
+    Client->>RAG: persist findings for next session
+```
+
+Three rules make this work:
+
+**Step 0 is non-negotiable.** Every question hits semantic RAG first, even the ones that look simple. It's how the system catches prior decisions instead of re-deriving them.
+
+**Steps 1-4 run in parallel.** All four agent tool calls go out in a single response turn. Sequential execution would be 4x the latency and changes the feel of the interaction.
+
+**Step 5 is where conflicts live.** "Tracker says in progress, source control says merged." "Chat says blocked, records says active." Those mismatches are usually the whole story.
+
+Full decision tree and error handling in [docs/AGENT-PIPELINE.md](docs/AGENT-PIPELINE.md).
 
 ## Session persistence
 
-Every agent output is persisted to the semantic RAG's `agent_outputs` collection via `ingest_agent_output(agent_name, query, result, ...)`. The ingest is **upsert-based**: re-running the same query updates the existing entry instead of duplicating. Keyed on a hash of `(agent_name, expert_name, query)`.
+Most AI assistants forget everything when the session ends. For ops work that spans days (investigations, slow escalations, multi-stakeholder issues), that's a real problem.
 
-At session start, the client calls `get_session_context()` to restore the previous session's summary, open items, and pending actions. At session end, `save_session_context()` writes the new state. Staleness is tracked (sessions >48h old trigger a warning).
+This system persists two things:
 
-This means the system remembers decisions, open problems, and cross-references across days or weeks of ops work. It's the difference between "what did we decide about that stuck PR last week" being answerable in 2 seconds versus 20 minutes.
+**Agent outputs.** Every tool finding gets written to the `agent_outputs` collection with a content-hash ID. Re-running the same agent with the same query updates the existing entry instead of duplicating. Same question next week, you get the prior answer plus anything new.
+
+**Session context.** A row per session in SQLite: summary, open items, pending actions, last topic. New session starts with `get_session_context()` to restore the last handoff. Staleness gets flagged for sessions older than 48 hours so nothing treats week-old state as current.
+
+The difference is noticeable. "What did we decide about that stuck PR last week" goes from a 20-minute investigation to a 2-second lookup.
+
+Deep dive in [docs/SESSION-PERSISTENCE.md](docs/SESSION-PERSISTENCE.md).
 
 ## Pluggable LLM backends
 
-The knowledge graph RAG server decouples the LLM (used for entity extraction and graph queries) from the embedder (used for vector similarity). The LLM is pluggable via env var:
+The knowledge-graph server uses an LLM for entity and relationship extraction. It's pluggable via env var:
 
-- `github` → GitHub Models (free, supports structured output, recommended default)
-- `groq` → Groq (fast inference, no structured output — insert only)
-- `gemini` → Google Gemini
-- `openai` → OpenAI
-- `ollama` → Local models
+```
+LIGHTRAG_LLM_BACKEND=github    # GitHub Models: free, structured output, default
+LIGHTRAG_LLM_BACKEND=groq      # Fast inference, no structured output
+LIGHTRAG_LLM_BACKEND=gemini    # Google Gemini
+LIGHTRAG_LLM_BACKEND=openai    # OpenAI
+LIGHTRAG_LLM_BACKEND=ollama    # Local models
+```
 
-Embeddings are always the local `all-MiniLM-L6-v2` (fast, free, no API needed). This keeps cost low while giving flexibility on the reasoning side.
+Embeddings are always local (`sentence-transformers/all-MiniLM-L6-v2`, 384-dim). That keeps costs near zero on the vector side while giving you flexibility on the reasoning side.
 
-## Why this is portable
+## Portable by design
 
-Nothing in this architecture is tied to a specific company, tool, or stack. The patterns work for:
+Nothing about this is tied to a specific tool or stack. Swap Airtable for Linear, Slack for Teams, GitHub for GitLab, and the architecture still holds. The pipeline doesn't care what's on the other end of each MCP server, only that there is one.
 
-- **Incident response** — Slack/GitHub/PagerDuty instead of Slack/GitHub/Airtable
-- **Customer success** — CRM/Zendesk/Intercom instead of Airtable/Slack/GitHub
-- **Compliance review** — docs/audit-trail/ticketing instead of memory/Slack/tracker
-- **Technical project management** — GitHub/Linear/Slack
-
-Swap MCP servers, keep the 4-agent pipeline, keep the two-layer RAG, keep the runbook pattern.
+Same patterns apply to incident response, customer success, compliance review, and most other ops-heavy roles.

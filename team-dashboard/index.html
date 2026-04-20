@@ -225,7 +225,7 @@
 
 <script>
 // ============================================================
-//  MEETING DATA — EDIT THIS SECTION TO UPDATE YOUR DASHBOARD
+//  MEETING DATA, EDIT THIS SECTION TO UPDATE YOUR DASHBOARD
 // ============================================================
 // Tip: Times are in 24hr format. daysOfWeek: 0=Sun, 1=Mon, ... 6=Sat
 //       For one-off meetings, use "date" instead of "daysOfWeek"
@@ -293,12 +293,12 @@ const MEETINGS = [
 ];
 
 // ============================================================
-//  MEETING NOTES — What was discussed in past meetings
+//  MEETING NOTES, What was discussed in past meetings
 // ============================================================
 // Add notes after each meeting. Newest first.
 const MEETING_NOTES = [
     {
-        title: "Engineering Review — Example Week",
+        title: "Engineering Review, Example Week",
         date: "2026-01-15",
         summary: "Generic example of a past engineering review entry",
         discussed: [
@@ -311,7 +311,7 @@ const MEETING_NOTES = [
 ];
 
 // ============================================================
-//  ENGINE — You shouldn't need to edit below this line
+//  ENGINE, You shouldn't need to edit below this line
 // ============================================================
 
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -437,7 +437,7 @@ function renderMeetings() {
                 </div>
                 <div class="card-day">${formatDate(d)}</div>
                 <div class="card-time">
-                    <span class="local">${formatTime(d)} — ${formatTime(endTime)} (Your Time)</span>
+                    <span class="local">${formatTime(d)}, ${formatTime(endTime)} (Your Time)</span>
                     <span>${formatTime(d, m.timezone)} ${m.timezone.replace('_', ' ')}</span>
                 </div>
                 ${cd ? `<div class="countdown ${cdClass}">${isLive ? 'In Progress' : cd}</div>` :

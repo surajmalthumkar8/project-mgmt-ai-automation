@@ -12,10 +12,10 @@ Ops tooling has lots of magic strings: field IDs, record IDs, select option IDs,
 
 A **single-file runbook** combining:
 
-1. **Constants section** — every ID, token name, endpoint, channel
-2. **Filter gotchas** — surprising behaviors of the underlying API
-3. **N-step search rule** — exhaustive lookup pattern before declaring "not found"
-4. **Named operations (OP-N)** — each with a trigger, step-by-step sequence, code template, and expected output
+1. **Constants section**, every ID, token name, endpoint, channel
+2. **Filter gotchas**, surprising behaviors of the underlying API
+3. **N-step search rule**, exhaustive lookup pattern before declaring "not found"
+4. **Named operations (OP-N)**, each with a trigger, step-by-step sequence, code template, and expected output
 
 ## Example skeleton
 
@@ -54,12 +54,12 @@ Before declaring a record not found, search by:
 
 **Trigger:** You have an email, need the record ID
 
-**Step 1 — Search expert table:**
+**Step 1, Search expert table:**
 ```
 records.search(expert_table, filter={email: "user@example.com"})
 ```
 
-**Step 2 — If not found, search by email keyword:**
+**Step 2, If not found, search by email keyword:**
 ```
 records.search(expert_table, filter={email: {contains: "user"}})
 ```
@@ -87,13 +87,13 @@ records.search(expert_table, filter={email: {contains: "user"}})
 
 ## What each operation contains
 
-1. **Name** — stable identifier like `OP-5` so it can be referenced ("run OP-5 for this writer")
-2. **Trigger** — when should someone run this?
-3. **Prerequisites** — what must be true before running?
-4. **Steps** — numbered, idempotent where possible
-5. **Code templates** — exact MCP calls or commands, with placeholders for the per-invocation values
-6. **Expected output** — what does success look like?
-7. **Error recovery** — what if Step 2 fails?
+1. **Name**, stable identifier like `OP-5` so it can be referenced ("run OP-5 for this writer")
+2. **Trigger**, when should someone run this?
+3. **Prerequisites**, what must be true before running?
+4. **Steps**, numbered, idempotent where possible
+5. **Code templates**, exact MCP calls or commands, with placeholders for the per-invocation values
+6. **Expected output**, what does success look like?
+7. **Error recovery**, what if Step 2 fails?
 
 ## The 3-Search Rule
 
@@ -111,4 +111,4 @@ The runbook operations are the primitive actions the agents use. Step 3 (Records
 
 ## Portability
 
-The pattern is platform-agnostic. Replace Airtable-specific examples with Jira, Salesforce, Monday, PagerDuty — the structure stays the same. What changes is the constants section and the specific API syntax in each operation.
+The pattern is platform-agnostic. Replace Airtable-specific examples with Jira, Salesforce, Monday, PagerDuty, the structure stays the same. What changes is the constants section and the specific API syntax in each operation.

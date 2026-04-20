@@ -55,14 +55,14 @@ Before declaring a record not found, search by:
 
 **Trigger:** You have an email, need the record ID
 
-**Step 1 — Search expert table:**
+**Step 1, Search expert table:**
 ```
 records.search(EXPERT_TABLE,
     filter={email: "user@example.com"},
     fields=[email, position, active])
 ```
 
-**Step 2 — If not found, try partial email match:**
+**Step 2, If not found, try partial email match:**
 ```
 records.search(EXPERT_TABLE,
     filter={email: {contains: "user"}},
@@ -82,28 +82,28 @@ records.search(EXPERT_TABLE,
 - Task is Unclaimed (verify first)
 - Expert's claim count < max (e.g., 3 active tasks)
 
-**Step 1 — Set expert field:**
+**Step 1, Set expert field:**
 ```
 records.update(TASK_TABLE, task_id, {
     expert: [{id: expert_record_id}]
 })
 ```
 
-**Step 2 — Set time_claimed:**
+**Step 2, Set time_claimed:**
 ```
 records.update(TASK_TABLE, task_id, {
     time_claimed: now_iso_8601
 })
 ```
 
-**Step 3 — Set status to Claimed:**
+**Step 3, Set status to Claimed:**
 ```
 records.update(TASK_TABLE, task_id, {
     task_status: "Claimed"
 })
 ```
 
-**Why three steps?** In many platforms, the order matters — some automations trigger on status change and expect expert to already be set. Always: expert first, time second, status third.
+**Why three steps?** In many platforms, the order matters, some automations trigger on status change and expect expert to already be set. Always: expert first, time second, status third.
 
 **Output:** Updated task record with all three fields set.
 
@@ -118,13 +118,13 @@ records.update(TASK_TABLE, task_id, {
 - GH author matches tracker's linked expert
 - Tracker is NOT already "Merged" or "Discarded"
 
-**Step 1 — Verify on GitHub:**
+**Step 1, Verify on GitHub:**
 ```
 gh pr view <num> --repo <owner>/<repo> --json state,mergedAt,author
 ```
 Expect: `state: MERGED`, `author.login` matches.
 
-**Step 2 — Update tracker status:**
+**Step 2, Update tracker status:**
 ```
 records.update(TASK_TABLE, task_id, {
     task_status: "Merged",
@@ -132,7 +132,7 @@ records.update(TASK_TABLE, task_id, {
 })
 ```
 
-**Step 3 — Verify:**
+**Step 3, Verify:**
 Re-read the record, confirm status=Merged and time_merged is set.
 
 **Red flags:**
@@ -145,10 +145,10 @@ Re-read the record, confirm status=Merged and time_merged is set.
 
 **Trigger:** Task is stuck In Progress with no activity for X hours
 
-**Step 1 — Verify staleness:**
+**Step 1, Verify staleness:**
 Check `time_hours_in_status > threshold` AND no recent PR activity.
 
-**Step 2 — Clear expert + status:**
+**Step 2, Clear expert + status:**
 ```
 records.update(TASK_TABLE, task_id, {
     expert: [],

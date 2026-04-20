@@ -4,13 +4,13 @@ Static, single-file HTML dashboard showing upcoming meetings with countdowns, ti
 
 ## What it does
 
-- **Meeting grid** — responsive cards with agenda, host, tags, join link
-- **Countdowns** — per-meeting countdown to start, plus live "in progress" state
-- **Timezone handling** — each meeting has its native timezone; display converts to the viewer's local time
-- **Live status badges** — `NEXT UP`, `UPCOMING`, `LIVE NOW`, `PASSED`
-- **Meeting notes timeline** — past meeting summaries as a vertical timeline
-- **Dark theme** — GitHub-inspired palette
-- **Google Calendar export** — one-click link to add any meeting to GCal
+- **Meeting grid**: responsive cards with agenda, host, tags, join link
+- **Countdowns**: per-meeting countdown to start, plus live "in progress" state
+- **Timezone handling**: each meeting has its native timezone; display converts to the viewer's local time
+- **Live status badges**: `NEXT UP`, `UPCOMING`, `LIVE NOW`, `PASSED`
+- **Meeting notes timeline**: past meeting summaries as a vertical timeline
+- **Dark theme**: GitHub-inspired palette
+- **Google Calendar export**: one-click link to add any meeting to GCal
 
 ## Setup
 
@@ -61,11 +61,11 @@ Edit the `MEETINGS` and `MEETING_NOTES` arrays in `index.html` (around lines 220
 
 ## Design patterns
 
-- **Vanilla JS, no build step** — edit HTML, refresh, done
+- **Vanilla JS, no build step**: edit HTML, refresh, done
 - **Responsive grid** with `grid-template-columns: repeat(auto-fill, minmax(360px, 1fr))`
 - **`font-variant-numeric: tabular-nums`** on countdowns for stable layout
-- **Status-driven styling** — different border colors, pulse animation on LIVE
-- **Pure client-side timezone math** — no server required
+- **Status-driven styling**: different border colors, pulse animation on LIVE
+- **Pure client-side timezone math**: no server required
 
 ## Portfolio value
 

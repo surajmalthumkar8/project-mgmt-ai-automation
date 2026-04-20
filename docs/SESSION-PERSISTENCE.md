@@ -2,18 +2,18 @@
 
 ## The problem
 
-AI assistants forget. Every session starts with the context window cleared. For long-running ops work — investigations that span days, multi-stakeholder escalations, slow-moving incidents — this is a real problem. Re-gathering context every session wastes time and loses nuance.
+AI assistants forget. Every session starts with the context window cleared. For long-running ops work, investigations that span days, multi-stakeholder escalations, slow-moving incidents, this is a real problem. Re-gathering context every session wastes time and loses nuance.
 
 ## The approach
 
 Two primitives:
 
-1. **`save_session_context`** — at end of session, write `(summary, open_items, pending_actions, last_topic)` to SQLite.
-2. **`get_session_context`** — at start of next session, restore it.
+1. **`save_session_context`**, at end of session, write `(summary, open_items, pending_actions, last_topic)` to SQLite.
+2. **`get_session_context`**, at start of next session, restore it.
 
 Plus:
 
-3. **`ingest_agent_output`** — every agent run writes its output to ChromaDB, keyed by `(agent_name, expert_name, query)`. These become semantically searchable in later sessions.
+3. **`ingest_agent_output`**, every agent run writes its output to ChromaDB, keyed by `(agent_name, expert_name, query)`. These become semantically searchable in later sessions.
 
 ## What gets saved
 
@@ -31,12 +31,12 @@ last_topic      TEXT (the thing being discussed when session ended)
 ### Agent outputs (ChromaDB, many per session)
 
 Each ingest stores:
-- `content` — the actual finding
-- `agent_name` — knowledge, slack, records, diagnostic, etc.
-- `query` — the triggering question
-- `expert_name`, `task_name` — optional context anchors
-- `session_id` — which session it came from
-- `timestamp` — when it was saved
+- `content`: the actual finding
+- `agent_name`: knowledge, slack, records, diagnostic, etc.
+- `query`: the triggering question
+- `expert_name`, `task_name`: optional context anchors
+- `session_id`: which session it came from
+- `timestamp`: when it was saved
 
 ## What gets loaded
 
@@ -76,7 +76,7 @@ This prevents the "I thought X was still Y" category of error.
 
 ## Cleanup
 
-`cleanup_old_outputs(max_age_days=30)` prunes agent outputs older than 30 days. Session context rows don't get pruned — they're small and historically useful.
+`cleanup_old_outputs(max_age_days=30)` prunes agent outputs older than 30 days. Session context rows don't get pruned, they're small and historically useful.
 
 ## Why this changes the interaction
 
@@ -92,7 +92,7 @@ With persistence:
 
 ## Implementation detail: thread safety
 
-Sessions table uses the same SQLite connection pattern as the file hash table — a context manager with WAL mode for concurrent reads. Session writes are single-writer (one per session end) so no contention issues.
+Sessions table uses the same SQLite connection pattern as the file hash table, a context manager with WAL mode for concurrent reads. Session writes are single-writer (one per session end) so no contention issues.
 
 Agent output writes go through ChromaDB, which handles concurrent writes. Each write is an upsert, so even if two agents ingest simultaneously with the same key, the result is deterministic.
 
