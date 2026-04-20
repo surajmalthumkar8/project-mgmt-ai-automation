@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Meeting Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            background: #0f1117;
+            color: #e1e4e8;
+            min-height: 100vh;
+        }
+
+        /* Nav */
+        .nav {
+            position: sticky; top: 0; z-index: 100;
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 0 24px;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 56px;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 12px;
+            font-weight: 700; font-size: 16px; color: #58a6ff;
+        }
+        .nav-brand .pod-badge {
+            background: #1f6feb; color: #fff;
+            padding: 2px 10px; border-radius: 12px;
+            font-size: 12px; font-weight: 600;
+        }
+        .nav-clock {
+            font-size: 13px; color: #8b949e;
+            display: flex; flex-direction: column; align-items: flex-end;
+        }
+        .nav-clock .time { font-weight: 600; color: #e1e4e8; font-size: 15px; }
+
+        /* Main */
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        .section-title {
+            font-size: 20px; font-weight: 700; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        /* Meeting Cards */
+        .meetings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 16px;
+        }
+        .meeting-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            transition: border-color 0.2s, transform 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .meeting-card:hover { border-color: #58a6ff; transform: translateY(-2px); }
+        .meeting-card.next-up { border-color: #1f6feb; }
+        .meeting-card.next-up::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; background: linear-gradient(90deg, #1f6feb, #58a6ff);
+        }
+        .card-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        .card-title { font-size: 16px; font-weight: 600; color: #e1e4e8; flex: 1; }
+        .badge {
+            padding: 3px 10px; border-radius: 12px;
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.5px; white-space: nowrap;
+        }
+        .badge-next { background: #1f6feb33; color: #58a6ff; }
+        .badge-upcoming { background: #23863633; color: #3fb950; }
+        .badge-passed { background: #30363d; color: #8b949e; }
+        .badge-live { background: #da363433; color: #f85149; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+        .card-time {
+            display: flex; flex-direction: column; gap: 4px;
+            margin-bottom: 12px; font-size: 13px; color: #8b949e;
+        }
+        .card-time .local { color: #e1e4e8; font-weight: 500; }
+        .card-day { font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+        .countdown {
+            font-size: 22px; font-weight: 700; color: #58a6ff;
+            margin: 12px 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .countdown.imminent { color: #f0883e; }
+        .countdown.passed { color: #484f58; font-size: 16px; }
+
+        .card-meta {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+        }
+        .meta-tag {
+            font-size: 11px; padding: 2px 8px;
+            background: #21262d; border-radius: 6px; color: #8b949e;
+        }
+
+        /* Agenda / Notes on card */
+        .card-notes {
+            margin: 12px 0;
+            padding: 12px;
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+        }
+        .card-notes-title {
+            font-size: 12px; font-weight: 600; color: #58a6ff;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .card-notes ul {
+            list-style: none; padding: 0; margin: 0;
+        }
+        .card-notes li {
+            padding: 3px 0 3px 16px; font-size: 13px; color: #8b949e;
+            position: relative; line-height: 1.4;
+        }
+        .card-notes li::before {
+            content: ''; position: absolute; left: 0; top: 10px;
+            width: 5px; height: 5px; border-radius: 50%;
+            background: #30363d;
+        }
+
+        .card-actions {
+            display: flex; gap: 8px; flex-wrap: wrap;
+        }
+        .btn {
+            padding: 6px 14px; border-radius: 8px;
+            font-size: 13px; font-weight: 500;
+            border: 1px solid #30363d; background: #21262d;
+            color: #e1e4e8; cursor: pointer;
+            transition: all 0.15s; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn:hover { background: #30363d; border-color: #58a6ff; }
+        .btn-primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+        .btn-primary:hover { background: #388bfd; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Meeting Notes Section */
+        .notes-section { margin-top: 40px; }
+        .notes-timeline { position: relative; padding-left: 24px; }
+        .notes-timeline::before {
+            content: ''; position: absolute; left: 8px; top: 0; bottom: 0;
+            width: 2px; background: #21262d;
+        }
+        .note-item {
+            position: relative; margin-bottom: 20px;
+            background: #161b22; border: 1px solid #30363d;
+            border-radius: 12px; padding: 18px;
+        }
+        .note-item::before {
+            content: ''; position: absolute; left: -20px; top: 22px;
+            width: 10px; height: 10px; border-radius: 50%;
+            background: #1f6feb; border: 2px solid #0f1117;
+        }
+        .note-item-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 8px;
+        }
+        .note-item-title { font-size: 15px; font-weight: 600; color: #e1e4e8; }
+        .note-item-date { font-size: 12px; color: #484f58; }
+        .note-item-summary {
+            font-size: 13px; color: #8b949e; margin-bottom: 10px;
+            font-style: italic;
+        }
+        .note-item ul { list-style: none; padding: 0; margin: 0; }
+        .note-item li {
+            padding: 3px 0 3px 16px; font-size: 13px; color: #8b949e;
+            position: relative; line-height: 1.5;
+        }
+        .note-item li::before {
+            content: ''; position: absolute; left: 0; top: 10px;
+            width: 5px; height: 5px; border-radius: 50%;
+            background: #30363d;
+        }
+        .notes-empty {
+            text-align: center; padding: 32px; color: #484f58;
+            font-size: 13px; border: 1px dashed #21262d; border-radius: 12px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center; padding: 48px 24px;
+            color: #484f58; font-size: 14px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav { padding: 0 12px; flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+            .meetings-grid { grid-template-columns: 1fr; }
+            .container { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <div class="nav-brand">
+        Team Dashboard <span class="pod-badge">Demo</span>
+    </div>
+    <div class="nav-clock">
+        <span class="time" id="liveClock">--:--:--</span>
+        <span id="tzLabel">--</span>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="section-title">Upcoming Meetings</div>
+    <div class="meetings-grid" id="meetingsGrid"></div>
+
+    <div class="notes-section" id="notesSection">
+        <div class="section-title">Meeting Notes</div>
+        <div class="notes-timeline" id="notesTimeline"></div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  MEETING DATA — EDIT THIS SECTION TO UPDATE YOUR DASHBOARD
+// ============================================================
+// Tip: Times are in 24hr format. daysOfWeek: 0=Sun, 1=Mon, ... 6=Sat
+//       For one-off meetings, use "date" instead of "daysOfWeek"
+//       meetingLink: paste your Zoom/Meet link
+//       notes: array of bullet points shown on the card (agenda or key info)
+
+const MEETINGS = [
+    {
+        id: "team-standup",
+        title: "Team Standup",
+        description: "Daily async standup covering yesterday, today, blockers",
+        recurring: true,
+        daysOfWeek: [1, 2, 3, 4, 5],        // Mon-Fri
+        hour: 9, minute: 0,                  // 9:00 AM UTC
+        timezone: "UTC",
+        durationMinutes: 15,
+        meetingLink: "https://meet.example.com/team-standup",
+        tags: ["Standup", "Daily"],
+        host: "Team Lead",
+        notes: [
+            "Yesterday: what did you finish?",
+            "Today: what are you working on?",
+            "Blockers: anything stopping your progress",
+            "Keep it under 2 minutes per person"
+        ]
+    },
+    {
+        id: "engineering-review",
+        title: "Engineering Review",
+        description: "Weekly technical review of in-flight work, design decisions, and code quality",
+        recurring: true,
+        daysOfWeek: [3],                     // Wednesdays
+        hour: 14, minute: 0,                 // 2:00 PM UTC
+        timezone: "UTC",
+        durationMinutes: 60,
+        meetingLink: "https://meet.example.com/eng-review",
+        tags: ["Engineering", "Weekly"],
+        host: "Engineering Lead",
+        notes: [
+            "In-flight work walkthrough",
+            "Architecture decisions discussion",
+            "Code quality and review process",
+            "Tech debt and refactors"
+        ]
+    },
+    {
+        id: "ops-sync",
+        title: "Operations Sync",
+        description: "Weekly ops sync covering on-call, incidents, tooling, and process",
+        recurring: true,
+        daysOfWeek: [5],                     // Fridays
+        hour: 15, minute: 0,                 // 3:00 PM UTC
+        timezone: "UTC",
+        durationMinutes: 45,
+        meetingLink: "https://meet.example.com/ops-sync",
+        tags: ["Operations", "Weekly"],
+        host: "Ops Lead",
+        notes: [
+            "On-call handoff and incident review",
+            "Tooling updates and blockers",
+            "Process improvements",
+            "Cross-team coordination"
+        ]
+    },
+];
+
+// ============================================================
+//  MEETING NOTES — What was discussed in past meetings
+// ============================================================
+// Add notes after each meeting. Newest first.
+const MEETING_NOTES = [
+    {
+        title: "Engineering Review — Example Week",
+        date: "2026-01-15",
+        summary: "Generic example of a past engineering review entry",
+        discussed: [
+            "RAG retrieval quality improvements for the knowledge base",
+            "Session persistence pattern for long-running workflows",
+            "Multi-agent pipeline validation gates",
+            "Open Q&A on MCP server tooling"
+        ]
+    },
+];
+
+// ============================================================
+//  ENGINE — You shouldn't need to edit below this line
+// ============================================================
+
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function formatTime(date, tz) {
+    return date.toLocaleTimeString('en-US', {
+        hour: '2-digit', minute: '2-digit', timeZone: tz || TZ
+    });
+}
+
+function formatDate(date) {
+    return date.toLocaleDateString('en-US', {
+        weekday: 'long', month: 'short', day: 'numeric', timeZone: TZ
+    });
+}
+
+function getNextOccurrence(meeting) {
+    const now = new Date();
+    if (!meeting.recurring && meeting.date) {
+        const [y, m, d] = meeting.date.split('-').map(Number);
+        const dt = new Date(y, m - 1, d, meeting.hour, meeting.minute);
+        const tzDate = new Date(dt.toLocaleString('en-US', { timeZone: meeting.timezone }));
+        const diff = dt - tzDate;
+        const adjusted = new Date(dt.getTime() + diff);
+        const endTime = new Date(adjusted.getTime() + meeting.durationMinutes * 60000);
+        if (endTime > now) return adjusted;
+        return null;
+    }
+    for (let offset = 0; offset < 8; offset++) {
+        const candidate = new Date(now);
+        candidate.setDate(candidate.getDate() + offset);
+        const dow = candidate.getDay();
+        if (meeting.daysOfWeek && meeting.daysOfWeek.includes(dow)) {
+            const dateStr = candidate.toISOString().split('T')[0];
+            const h = String(meeting.hour).padStart(2, '0');
+            const m = String(meeting.minute).padStart(2, '0');
+            const meetingTime = new Date(`${dateStr}T${h}:${m}:00`);
+            const tzDate = new Date(meetingTime.toLocaleString('en-US', { timeZone: meeting.timezone }));
+            const diff = meetingTime - tzDate;
+            const adjusted = new Date(meetingTime.getTime() + diff);
+            const endTime = new Date(adjusted.getTime() + meeting.durationMinutes * 60000);
+            if (endTime > now) return adjusted;
+        }
+    }
+    return null;
+}
+
+function countdownStr(targetDate) {
+    const now = new Date();
+    const diff = targetDate - now;
+    if (diff < 0) return null;
+    const days = Math.floor(diff / 86400000);
+    const hrs = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    if (days > 0) return `${days}d ${hrs}h ${mins}m`;
+    if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+    return `${mins}m ${secs}s`;
+}
+
+function makeGCalLink(meeting, dateObj) {
+    const start = new Date(dateObj);
+    const end = new Date(start.getTime() + meeting.durationMinutes * 60000);
+    const fmt = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: meeting.title,
+        details: meeting.description,
+        dates: `${fmt(start)}/${fmt(end)}`
+    });
+    return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+function renderMeetings() {
+    const grid = document.getElementById('meetingsGrid');
+    const now = new Date();
+
+    const instances = [];
+    MEETINGS.forEach(m => {
+        const next = getNextOccurrence(m);
+        if (next) {
+            instances.push({ meeting: m, date: next });
+        }
+    });
+
+    instances.sort((a, b) => a.date - b.date);
+
+    if (instances.length === 0) {
+        grid.innerHTML = '<div class="empty-state">No upcoming meetings scheduled.</div>';
+        return;
+    }
+
+    const nextUp = instances[0];
+
+    grid.innerHTML = instances.map(inst => {
+        const { meeting: m, date: d } = inst;
+        const endTime = new Date(d.getTime() + m.durationMinutes * 60000);
+        const isLive = now >= d && now <= endTime;
+        const isNext = inst === nextUp && !isLive;
+
+        let badgeClass, badgeText;
+        if (isLive) { badgeClass = 'badge-live'; badgeText = 'LIVE NOW'; }
+        else if (isNext) { badgeClass = 'badge-next'; badgeText = 'NEXT UP'; }
+        else { badgeClass = 'badge-upcoming'; badgeText = 'UPCOMING'; }
+
+        const cd = countdownStr(d);
+        const cdClass = d - now < 3600000 ? 'imminent' : '';
+
+        const gcalLink = makeGCalLink(m, d);
+
+        const notesHtml = m.notes && m.notes.length > 0 ? `
+            <div class="card-notes">
+                <div class="card-notes-title">Agenda</div>
+                <ul>${m.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+            </div>
+        ` : '';
+
+        return `
+            <div class="meeting-card ${isNext || isLive ? 'next-up' : ''}">
+                <div class="card-header">
+                    <div class="card-title">${m.title}</div>
+                    <span class="badge ${badgeClass}">${badgeText}</span>
+                </div>
+                <div class="card-day">${formatDate(d)}</div>
+                <div class="card-time">
+                    <span class="local">${formatTime(d)} — ${formatTime(endTime)} (Your Time)</span>
+                    <span>${formatTime(d, m.timezone)} ${m.timezone.replace('_', ' ')}</span>
+                </div>
+                ${cd ? `<div class="countdown ${cdClass}">${isLive ? 'In Progress' : cd}</div>` :
+                       `<div class="countdown passed">Meeting ended</div>`}
+                ${notesHtml}
+                <div class="card-meta">
+                    ${m.tags.map(t => `<span class="meta-tag">${t}</span>`).join('')}
+                    <span class="meta-tag">Host: ${m.host}</span>
+                </div>
+                <div class="card-actions">
+                    <a class="btn" href="${gcalLink}" target="_blank">+ Google Calendar</a>
+                    ${m.meetingLink ?
+                        `<a class="btn btn-primary" href="${m.meetingLink}" target="_blank">Join Meeting</a>` :
+                        `<button class="btn" disabled>No link set</button>`}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderNotes() {
+    const timeline = document.getElementById('notesTimeline');
+    if (MEETING_NOTES.length === 0) {
+        timeline.innerHTML = '<div class="notes-empty">No meeting notes yet. Notes will appear here after meetings.</div>';
+        return;
+    }
+    const sorted = [...MEETING_NOTES].sort((a, b) => b.date.localeCompare(a.date));
+    timeline.innerHTML = sorted.map(note => `
+        <div class="note-item">
+            <div class="note-item-header">
+                <div class="note-item-title">${note.title}</div>
+                <div class="note-item-date">${new Date(note.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
+            </div>
+            ${note.summary ? `<div class="note-item-summary">${note.summary}</div>` : ''}
+            <ul>${note.discussed.map(d => `<li>${d}</li>`).join('')}</ul>
+        </div>
+    `).join('');
+}
+
+function updateClock() {
+    const now = new Date();
+    document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-US', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    document.getElementById('tzLabel').textContent = TZ.replace(/_/g, ' ');
+}
+
+function init() {
+    updateClock();
+    setInterval(updateClock, 1000);
+    setInterval(renderMeetings, 1000);
+    renderMeetings();
+    renderNotes();
+}
+
+init();
+</script>
+</body>
+</html>

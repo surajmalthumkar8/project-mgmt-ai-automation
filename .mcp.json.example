@@ -1,0 +1,78 @@
+{
+  "mcpServers": {
+    "semantic-rag": {
+      "type": "stdio",
+      "command": "/absolute/path/to/semantic-rag-server/venv/bin/python",
+      "args": ["/absolute/path/to/semantic-rag-server/run.py"],
+      "env": {
+        "RAG_DATA_DIR": "./data",
+        "CHROMA_PERSIST_DIR": "./chroma_data"
+      }
+    },
+    "knowledge-graph-rag": {
+      "type": "stdio",
+      "command": "/absolute/path/to/knowledge-graph-rag-server/venv/bin/python",
+      "args": ["/absolute/path/to/knowledge-graph-rag-server/run.py"],
+      "env": {
+        "LIGHTRAG_LLM_BACKEND": "github",
+        "LIGHTRAG_LLM_MODEL": "gpt-4o-mini",
+        "LIGHTRAG_MAX_TOKENS": "32000",
+        "LIGHTRAG_DATA_DIR": "./lightrag_data",
+        "GITHUB_TOKEN": "YOUR_GITHUB_PAT_FOR_MODELS_API",
+        "GROQ_API_KEY": "YOUR_GROQ_API_KEY_OR_LEAVE_BLANK",
+        "GEMINI_API_KEY": "YOUR_GEMINI_API_KEY_OR_LEAVE_BLANK"
+      }
+    },
+    "airtable": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@felores/airtable-mcp-server"],
+      "env": {
+        "AIRTABLE_API_KEY": "YOUR_AIRTABLE_PAT_HERE"
+      }
+    },
+    "slack": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-slack"],
+      "env": {
+        "SLACK_BOT_TOKEN": "YOUR_SLACK_BOT_TOKEN_HERE",
+        "SLACK_TEAM_ID": "YOUR_SLACK_TEAM_ID_HERE"
+      }
+    },
+    "google-sheets": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "mcp-google-sheets"],
+      "env": {
+        "GOOGLE_SHEETS_CLIENT_ID": "YOUR_GOOGLE_OAUTH_CLIENT_ID",
+        "GOOGLE_SHEETS_CLIENT_SECRET": "YOUR_GOOGLE_OAUTH_CLIENT_SECRET",
+        "TOKEN_PATH": "~/.mcp-google-sheets-token.json"
+      }
+    },
+    "google-drive": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@piotr-agier/google-drive-mcp"],
+      "env": {
+        "GOOGLE_DRIVE_OAUTH_CREDENTIALS": "~/.config/google-drive-mcp/gcp-oauth.keys.json"
+      }
+    },
+    "gmail": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@gongrzhe/server-gmail-autoauth-mcp"],
+      "env": {
+        "GMAIL_CREDENTIALS_PATH": "~/.gmail-credentials.json"
+      }
+    },
+    "github": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_GITHUB_PAT_HERE"
+      }
+    }
+  }
+}

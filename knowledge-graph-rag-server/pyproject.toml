@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "knowledge-graph-rag"
+version = "0.1.0"
+description = "Knowledge graph RAG MCP server with multimodal document support (LightRAG + RAG-Anything)"
+requires-python = ">=3.10"
+dependencies = [
+    "lightrag-hku>=1.2.0",
+    "mcp[cli]>=1.0.0",
+]
+
+[project.optional-dependencies]
+multimodal = ["raganything>=1.0.0"]
+
+[project.scripts]
+knowledge-graph-rag = "src.server:main"
